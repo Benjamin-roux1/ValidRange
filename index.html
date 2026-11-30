@@ -526,7 +526,7 @@
 
       const dataCols = ['family', 'genus', 'species', ...langs.map(l => 'name_' + l),
                         ...(meta.taxon === 'birds' ? ['seasonal'] : []),
-                        'gmba_v2_id', 'map_name', 'min_elevation', 'max_elevation', 'source'];
+                        'map_name', 'min_elevation', 'max_elevation', 'source'];
       const allCols = [...dataCols, ...EXPERT_COLUMNS];
       const widths = { family: 18, genus: 18, species: 28, seasonal: 10, gmba_v2_id: 12, map_name: 24,
                        min_elevation: 14, max_elevation: 14, source: 12, presence_accepted: 18,
@@ -545,6 +545,7 @@
         cell.font = { bold: true, color: { argb: expert ? 'FF5A3E00' : 'FFFFFFFF' } };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: expert ? 'FFFFE08A' : 'FF025C4F' } };
         cell.alignment = { vertical: 'middle' };
+        if (expert) { const w = { style: 'thin', color: { argb: 'FFFFFFFF' } }; cell.border = { top: w, left: w, bottom: w, right: w }; }
       });
 
       // Expert columns: light-yellow cells + gentle input checks. No sheet protection,
@@ -557,6 +558,8 @@
       for (let r = 2; r <= rows.length + 1; r++) {
         for (let c = firstExpert; c <= allCols.length; c++) {
           ws.getCell(r, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF8E1' } };
+          const w = { style: 'thin', color: { argb: 'FFFFFFFF' } };
+          ws.getCell(r, c).border = { top: w, left: w, bottom: w, right: w };
         }
         ws.getCell(r, presCol).dataValidation = {
           type: 'list', allowBlank: false, formulae: ['"yes,no"'],
