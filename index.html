@@ -348,7 +348,7 @@
 
     <div id="upload-panel" style="margin-top:20px; padding:16px; border:1px solid #ccc; border-radius:8px;">
       <h3 id="upload-title">Upload a completed checklist</h3>
-      <p style="font-size:13px; color:#555;">No need to specify a specific excel file name.</p>
+      <p style="font-size:13px; color:#555;">No need to modify the excel file name.</p>
       <div id="drop-zone" style="border:2px dashed #999; padding:24px; text-align:center; border-radius:8px; margin-bottom:10px; cursor:pointer; color:#555;">
         Drag & drop your file here, or click to choose
       </div>
@@ -651,7 +651,7 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-        downloadStatusEl.textContent = `✅ Checklist downloaded! (${rows.length} species — check your Downloads folder)`;
+        downloadStatusEl.textContent = `✅ Checklist downloaded! (check your downloads folder)`;
 
         // Log this as a real download (the "commitment" signal), tied to whoever is logged in
         const { data: { session } } = await client.auth.getSession();
