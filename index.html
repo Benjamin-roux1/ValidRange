@@ -61,6 +61,11 @@
     .cd-unit i { font-size: 9px; font-style: normal; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
     /* Multi-select dropdown (taxonomic groups, languages) */
     .ms { position: relative; text-align: left; }
+    .consent-box { margin: 4px 0 16px; text-align: left; }
+    .consent-row { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: #374151; cursor: pointer; }
+    #register-box .consent-row input[type=checkbox] { width: 16px; height: 16px; flex: 0 0 16px; margin: 2px 0 0; padding: 0; }
+    .consent-row .req { color: #b91c1c; font-weight: 600; }
+    .consent-row .opt { color: #6b7280; }
     .ms-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 5px; background: #fff; color: #6b7280; font: inherit; cursor: pointer; user-select: none; }
     .ms.has-value .ms-toggle { color: #111827; }
     .ms-toggle:hover { border-color: #94a3b8; }
@@ -196,6 +201,17 @@
 
       <input id="reg-password" name="password" type="password" autocomplete="new-password" placeholder="Password">
       <br><br>
+
+      <div class="consent-box">
+        <label class="consent-row">
+          <input type="checkbox" id="reg-consent-privacy">
+          <span>I have read and agree with the <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a> for the storage and archive of my personal data. <span class="req">(required)</span></span>
+        </label>
+        <label class="consent-row">
+          <input type="checkbox" id="reg-consent-database">
+          <span>I agree that my personal data are stored and archived within the Global Mountain Biodiversity Assessment expert database for scientific purposes. <a href="privacy.html" target="_blank" rel="noopener">Terms and conditions</a> <span class="opt">(optional)</span></span>
+        </label>
+      </div>
 
       <button type="submit">Create Account</button>
       <p class="auth-helper">New expert? Register once, after that just use Login.</p>
@@ -803,6 +819,9 @@ async function register(event) {
   const orcid = document.getElementById("reg-orcid").value || null; // optional
   const email = document.getElementById("reg-email").value;
   const password = document.getElementById("reg-password").value;
+  const consentPrivacy = document.getElementById("reg-consent-privacy").checked;
+  const consentDatabase = document.getElementById("reg-consent-database").checked;
+  const consentAt = new Date().toISOString();
 
   if (!isValidEmail(email)) {
     showEmailWarning('reg-email', 'reg-email-warning');
@@ -812,6 +831,11 @@ async function register(event) {
 
   if (Object.values(expertise).every(v => v === 0)) {
     authStatusEl.textContent = "Please select at least one taxonomic group of expertise.";
+    return;
+  }
+
+  if (!consentPrivacy) {
+    authStatusEl.textContent = "Please read and accept the privacy policy to create an account.";
     return;
   }
 
@@ -853,7 +877,7 @@ async function register(event) {
   if (data.session) {
     const { error: profileError } = await client
       .from("profiles")
-      .insert({ id: data.user.id, first_name, surname, institution, position, ...expertise, area_expertise, orcid, email });
+      .insert({ id: data.user.id, first_name, surname, institution, position, ...expertise, area_expertise, orcid, email, consent_privacy: true, consent_database: consentDatabase, consent_at: consentAt });
 
     if (profileError) {
       authStatusEl.textContent = "Account created, but profile save failed: " + profileError.message;
@@ -863,7 +887,7 @@ async function register(event) {
     authStatusEl.textContent = "✅ Account created! You're logged in.";
     await refreshAuthUI();
   } else {
-    localStorage.setItem("pendingProfile_" + email, JSON.stringify({ first_name, surname, institution, position, ...expertise, area_expertise, orcid, email }));
+    localStorage.setItem("pendingProfile_" + email, JSON.stringify({ first_name, surname, institution, position, ...expertise, area_expertise, orcid, email, consent_privacy: true, consent_database: consentDatabase, consent_at: consentAt }));
     authStatusEl.textContent = "✅ Account created! Please check your email to confirm it, then log in below.";
   }
 }
