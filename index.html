@@ -36,6 +36,9 @@
     #register-box button, #login-box button { background: #2563eb; color: white; border: 1px solid #2563eb; border-radius: 5px; padding: 10px 16px; font: inherit; cursor: pointer; }
     #register-box button:hover, #login-box button:hover { background: #1d4ed8; border-color: #1d4ed8; }
     .auth-helper { margin: 10px 0 0; color: #555; font-size: 13px; line-height: 1.4; }
+    .auth-msg { margin: 10px 0 0; font-size: 13px; line-height: 1.4; color: #b91c1c; }
+    .auth-msg:empty { display: none; }
+    .auth-msg.ok { color: #15803d; }
     .email-warning { display: none; margin: -10px 0 12px; color: #b45309; font-size: 13px; }
     @media (max-width: 700px) { #auth-container { flex-direction: column; } }
     #deadline-box { display: inline-block; margin: 0 0 10px; padding: 4px 12px; background: #e8f1fb; border: 1px solid #9ec5f0; border-radius: 8px; color: #0b3d75; font-size: 13px; font-weight: 600; }
@@ -214,6 +217,7 @@
       </div>
 
       <button type="submit">Create Account</button>
+      <p id="reg-status" class="auth-msg"></p>
       <p class="auth-helper">New expert? Register once, after that just use Login.</p>
     </form>
   </div>
@@ -230,8 +234,9 @@
       <br><br>
 
       <button type="submit">Login</button>
+      <p id="login-status" class="auth-msg"></p>
 
-      <br><br>
+      <br>
       <a href="#" onclick="toggleForgotPasswordForm(); return false;">Forgot password?</a>
     </form>
 
@@ -299,8 +304,6 @@
       <p id="profile-status"></p>
     </div>
   </div>
-
-  <p id="auth-status"></p>
 
 </div>
 
@@ -765,7 +768,20 @@ const { createClient } = supabase;
 const client = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const statusEl = document.getElementById("status");
-const authStatusEl = document.getElementById("auth-status");
+// Messages appear right under the button of the form being used (red for errors, green for success)
+let authTarget = 'login';
+const authStatusEl = {
+  set textContent(msg) {
+    ['reg', 'login'].forEach(k => {
+      const el = document.getElementById(k + '-status');
+      if (!el) return;
+      const mine = k === authTarget;
+      el.textContent = mine ? msg : '';
+      el.classList.toggle('ok', mine && /^✅/.test(msg));
+    });
+  },
+  get textContent() { return ''; }
+};
 const registerBox = document.getElementById("register-box");
 const loginBox = document.getElementById("login-box");
 const userBox = document.getElementById("user-box");
@@ -809,6 +825,7 @@ function readExpertise(prefix) {
 
 async function register(event) {
   event?.preventDefault();
+  authTarget = 'reg';
   const first_name = document.getElementById("reg-firstname").value;
   const surname = document.getElementById("reg-surname").value;
   const institution = document.getElementById("reg-inst").value;
@@ -929,6 +946,7 @@ async function ensureProfileExists(userId, email) {
 
 async function login(event) {
   event?.preventDefault();
+  authTarget = 'login';
   const email = document.getElementById("login-email").value;
   const password = document.getElementById("login-password").value;
 
