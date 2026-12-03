@@ -540,8 +540,20 @@
     }
 
     // ---- Excel checklist builder (ExcelJS) ----
-    const EXPERT_COLUMNS = ['presence_accepted', 'min_corrected', 'max_corrected',
-                            'confidence_assessment', 'geography_comments', 'general_comments'];
+    const EXPERT_COLUMNS = ['presence_corrected', 'min_corrected', 'max_corrected',
+                            'confidence_assessment', 'distribution', 'occupancy', 'pop_status',
+                            'geography_comments', 'general_comments'];
+    // Drop-down lists for the expert columns (value lists + message shown on a wrong entry)
+    const EXPERT_LISTS = {
+      presence_corrected:    { values: ['yes', 'no'], title: 'Presence', msg: 'Choose yes (the species occurs in this range) or no.' },
+      confidence_assessment: { values: ['low', 'medium', 'high'], title: 'Confidence', msg: 'Choose low, medium or high.' },
+      distribution:          { values: ['widespread', 'local'], title: 'Distribution', msg: 'Choose widespread or local.' },
+      occupancy:             { values: ['common', 'rare'], title: 'Occupancy', msg: 'Choose common or rare.' },
+      pop_status:            { values: ['stable', 'decreasing', 'increasing'], title: 'Population status', msg: 'Choose stable, decreasing or increasing.' }
+    };
+    // Birds: light background per season in the data columns
+    const SEASON_FILLS = { 'resident': 'FFE6F2E6', 'breeding': 'FFE3EEFA', 'non-breeding': 'FFF3E8F7' };
+    const SEASON_ORDER = { 'resident': 0, 'breeding': 1, 'non-breeding': 2 };
 
     function buildChecklistWorkbook(rows, langs, meta) {
       const wb = new ExcelJS.Workbook();
@@ -552,12 +564,13 @@
                         'map_name', 'min_elevation', 'max_elevation', 'source'];
       const allCols = [...dataCols, ...EXPERT_COLUMNS];
       const widths = { family: 18, genus: 18, species: 28, seasonal: 10, gmba_v2_id: 12, map_name: 24,
-                       min_elevation: 14, max_elevation: 14, source: 12, presence_accepted: 18,
+                       min_elevation: 14, max_elevation: 14, source: 12, presence_corrected: 18, distribution: 14, occupancy: 12, pop_status: 14,
                        min_corrected: 14, max_corrected: 14, confidence_assessment: 20,
                        geography_comments: 32, general_comments: 32 };
       ws.columns = allCols.map(c => ({ header: c, key: c, width: widths[c] || 24 }));
       // Defaults the expert can change: species present = yes, confidence = 1 (high)
-      rows.forEach(r => ws.addRow({ ...r, presence_accepted: 'yes', confidence_assessment: 1 }));
+      rows.forEach(r => ws.addRow({ ...r, presence_corrected: 'yes', confidence_assessment: 'high',
+                                      distribution: 'widespread', occupancy: 'common', pop_status: 'stable' }));
 
       // Header row: dark green for the given data, amber for the columns the expert fills in
       const header = ws.getRow(1);
@@ -574,8 +587,6 @@
       // Expert columns: light-yellow cells + gentle input checks. No sheet protection,
       // so the expert can still edit anything and add rows.
       const firstExpert = dataCols.length + 1;
-      const presCol = firstExpert + EXPERT_COLUMNS.indexOf('presence_accepted');
-      const confCol = firstExpert + EXPERT_COLUMNS.indexOf('confidence_assessment');
       const minCol = firstExpert + EXPERT_COLUMNS.indexOf('min_corrected');
       const maxCol = firstExpert + EXPERT_COLUMNS.indexOf('max_corrected');
       for (let r = 2; r <= rows.length + 1; r++) {
@@ -584,16 +595,20 @@
           const w = { style: 'thin', color: { argb: 'FFFFFFFF' } };
           ws.getCell(r, c).border = { top: w, left: w, bottom: w, right: w };
         }
-        ws.getCell(r, presCol).dataValidation = {
-          type: 'list', allowBlank: false, formulae: ['"yes,no"'],
-          showErrorMessage: true, errorTitle: 'Presence',
-          error: 'Choose yes (the species occurs in this range) or no.'
-        };
-        ws.getCell(r, confCol).dataValidation = {
-          type: 'list', allowBlank: false, formulae: ['"1,2,3"'],
-          showErrorMessage: true, errorTitle: 'Confidence',
-          error: 'Enter 1 (high), 2 (medium) or 3 (low).'
-        };
+        Object.entries(EXPERT_LISTS).forEach(([name, def]) => {
+          ws.getCell(r, firstExpert + EXPERT_COLUMNS.indexOf(name)).dataValidation = {
+            type: 'list', allowBlank: name !== 'presence_corrected' && name !== 'confidence_assessment',
+            formulae: ['"' + def.values.join(',') + '"'],
+            showErrorMessage: true, errorTitle: def.title, error: def.msg
+          };
+        });
+        // Birds: light fill by season on the given-data columns (expert columns keep their own colour)
+        if (meta.taxon === 'birds') {
+          const f = SEASON_FILLS[rows[r - 2].seasonal];
+          if (f) for (let c = 1; c <= dataCols.length; c++) {
+            ws.getCell(r, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: f } };
+          }
+        }
         [minCol, maxCol].forEach(c => {
           ws.getCell(r, c).dataValidation = {
             type: 'whole', operator: 'greaterThanOrEqual', allowBlank: true, formulae: [0],
@@ -631,6 +646,11 @@
         if (error) throw error;
         all = all.concat(data);
         if (data.length < PAGE) break;
+      }
+      // Birds: resident first, then breeding, then non-breeding. The sort is stable,
+      // so inside each season the rows stay ordered by maximum elevation (decreasing).
+      if (taxon === 'birds') {
+        all.sort((a, b) => (SEASON_ORDER[a.seasonal] ?? 9) - (SEASON_ORDER[b.seasonal] ?? 9));
       }
       return all;
     }
