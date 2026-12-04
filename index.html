@@ -552,8 +552,8 @@
       pop_status:            { values: ['stable', 'decreasing', 'increasing'], title: 'Population status', msg: 'Choose stable, decreasing or increasing.' }
     };
     // Birds: light background per season in the data columns
-    const SEASON_FILLS = { 'resident': 'FFE6F2E6', 'breeding': 'FFE3EEFA', 'non-breeding': 'FFF3E8F7' };
-    const SEASON_ORDER = { 'resident': 0, 'breeding': 1, 'non-breeding': 2 };
+    const SEASON_FILLS = { 'breeding': 'FFE3EEFA', 'non-breeding': 'FFF3E8F7' };
+    const SEASON_ORDER = { 'breeding': 0, 'non-breeding': 1 };
 
     function buildChecklistWorkbook(rows, langs, meta) {
       const wb = new ExcelJS.Workbook();
@@ -647,7 +647,7 @@
         all = all.concat(data);
         if (data.length < PAGE) break;
       }
-      // Birds: resident first, then breeding, then non-breeding. The sort is stable,
+      // Birds: breeding first, then non-breeding. The sort is stable,
       // so inside each season the rows stay ordered by maximum elevation (decreasing).
       if (taxon === 'birds') {
         all.sort((a, b) => (SEASON_ORDER[a.seasonal] ?? 9) - (SEASON_ORDER[b.seasonal] ?? 9));
